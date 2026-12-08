@@ -1,3 +1,10 @@
-bin/
-obj/
-data/
+node_modules/
+client/node_modules/
+client/dist/
+public/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+.DS_Store

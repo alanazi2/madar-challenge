@@ -117,7 +117,7 @@ export default function Screen() {
   return (
     <div className="shell">
       <header className="topbar">
-        <div className="brand"><img src="/img/madar-logo.png" alt="مدار Madar" /><span className="badge">{t("badge")}</span><LangToggle /></div>
+        <div className="brand"><img src="/img/madar-logo.png" alt="مدار Madar" /><LangToggle /></div>
         <nav className="nav" role="tablist" aria-label={t("tabs")}>
           <button role="tab" aria-selected={view === "play"} onClick={() => setView("play")}>{t("tabPlay")}</button>
           <button role="tab" aria-selected={view === "board"} onClick={() => setView("board")}>{t("tabBoard")}</button>
