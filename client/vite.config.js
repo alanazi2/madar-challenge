@@ -1,9 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// يبني الواجهة مباشرة في ../wwwroot ليقدّمها خادم .NET
+// يبني الواجهة إلى client/dist (الصورة تنسخها إلى public/ ويقدّمها خادم Node)
 export default defineConfig({
   plugins: [react()],
-  build: { outDir: "../wwwroot", emptyOutDir: true },
-  server: { port: 5173, proxy: { "/api": "http://localhost:5000" } },
+  build: { outDir: "dist", emptyOutDir: true },
+  server: { port: 5173, proxy: { "/api": "http://localhost:8080" } },
 });

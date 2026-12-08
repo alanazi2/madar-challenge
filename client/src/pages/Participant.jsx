@@ -79,7 +79,7 @@ export default function Participant() {
     <div className="wrap pp">
       <header className="top">
         <img src="/img/madar-logo.png" alt="مدار Madar" width="120" height="36" />
-        <span className="grp">{chk}<span className="badge">{t("badge")}</span></span>
+        <span className="grp">{chk}</span>
       </header>
 
       {view === "start" && (
