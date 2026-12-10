@@ -166,7 +166,7 @@ function Result({ f, onAgain, onBoard }) {
   const pct = f.total ? f.correct / f.total : 0;
   const [off, setOff] = useState(326.7);
   useEffect(() => { const id = requestAnimationFrame(() => setOff(326.7 * (1 - pct))); return () => cancelAnimationFrame(id); }, [pct]);
-  const rows = [[t("satr"), f.satr], [t("library"), f.library], [t("challenges"), f.challenge]].filter(([, r]) => r && r.url);
+  const rows = [[t("library"), f.library]].filter(([, r]) => r && r.url);
   return (
     <section>
       <div className="card" style={{ textAlign: "center" }}>

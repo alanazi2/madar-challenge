@@ -6,6 +6,8 @@
 .shell .nav button{border:0;background:none;border-radius:999px;padding:9px 22px;font-size:15px;font-weight:700;color:var(--muted)}
 .shell .nav button[aria-selected="true"]{background:var(--orange);color:var(--on-accent)}
 .shell .layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:30px;align-items:start}
+.shell .layout.side-left{grid-template-columns:380px minmax(0,1fr)}
+.shell .layout.side-right{grid-template-columns:minmax(0,1fr) 380px}
 .shell .side{position:sticky;top:16px;display:grid;gap:16px}
 .shell .qrpanel{background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:26px;padding:22px;text-align:center}
 .shell .qrpanel .eyebrow{text-align:center}
@@ -126,7 +128,7 @@
 .shell .lb .sc{font-weight:700}
 .shell .empty{text-align:center;color:var(--muted);padding:20px 8px;font-size:15px}
 .shell .side .lb li{font-size:15px;padding:8px 12px;grid-template-columns:28px minmax(0,1fr) auto}
-@media(max-width:1020px){.shell .layout{grid-template-columns:1fr}
+@media(max-width:1020px){.shell .layout,.shell .layout.side-left,.shell .layout.side-right{grid-template-columns:1fr}
 .shell .side{position:static;order:2}
 .shell .levels,.shell .specs,.shell .orbs,.shell .journey{grid-template-columns:1fr}
 }

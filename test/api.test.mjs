@@ -60,6 +60,7 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
 
   await t.test('جولة كاملة: 20 سؤالًا، حفظ، ترتيب، والجوال لا يظهر علنًا', async () => {
     const f = await play('سارة اختبار');
+    assert.ok(f.final.library && !('satr' in f.final) && !('challenge' in f.final), 'مكتبة طويق فقط في الخطوات التالية');
     assert.equal(f.final.total, 20); assert.equal(f.final.correct, 20); assert.equal(f.final.rank, 1);
     const lb = await call('/api/leaderboard?limit=5');
     assert.equal(lb.body[0].name, 'سارة اختبار');
@@ -96,6 +97,11 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
     await call(`/api/admin/days/${day}/reopen`, { method: 'POST', pin: PIN });
     const csv = await call('/api/admin/winners.csv', { pin: PIN });
     assert.equal(csv.status, 200); assert.ok(csv.body.includes('سارة اختبار')); assert.ok(csv.body.includes('الأمن السيبراني'));
+    assert.equal((await call('/api/config')).body.side, 'left');
+    assert.equal((await call('/api/admin/side', { method: 'PUT', pin: PIN, body: { side: 'up' } })).status, 400);
+    assert.equal((await call('/api/admin/side', { method: 'PUT', pin: PIN, body: { side: 'right' } })).body.side, 'right');
+    assert.equal((await call('/api/config')).body.side, 'right');
+    await call('/api/admin/side', { method: 'PUT', pin: PIN, body: { side: 'left' } });
     assert.equal((await call('/api/admin/public-url', { method: 'PUT', pin: PIN, body: { url: 'ftp://x' } })).status, 400);
   });
 
