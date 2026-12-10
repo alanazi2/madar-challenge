@@ -17,7 +17,7 @@ export function createApi({ cfg, db, content }) {
     const b = Buffer.from(String(pin || ''));
     return b.length === pinBuf.length && timingSafeEqual(b, pinBuf);
   };
-  const withUrl = c => ({ platform: c.platform, publicUrl: cfg.appUrl || c.publicUrl, closedDays: c.closedDays });   /* APP_URL يتقدّم على المخزَّن */
+  const withUrl = c => ({ platform: c.platform, side: c.side === 'right' ? 'right' : 'left', publicUrl: cfg.appUrl || c.publicUrl, closedDays: c.closedDays });   /* APP_URL يتقدّم على المخزَّن */
   const countsOf = () => ({ round: C.ROUND_QUESTIONS });
 
   async function report(day) {
@@ -92,7 +92,7 @@ export function createApi({ cfg, db, content }) {
       const rank = best.filter(x => x.score > mine.score).length + 1;
       const recs = await db.getRecs(defaultRecs, c);
       const final = { roundId: round.id, name: s.name, score: s.score, correct: s.correct, total: s.items.length, ms: s.totalMs, rank, participants: best.length,
-        satr: await pick(recs, s.orbit === 'idn' || s.orbit === 'trt' ? 'satr-cyber' : 'satr-ai', 2), library: await pick(recs, s.orbit === 'pos' ? 'library-pos' : 'library-default', 0), challenge: await pick(recs, 'challenge', 0) };
+        library: await pick(recs, s.orbit === 'pos' ? 'library-pos' : 'library-default', 0) };
       return json(200, { correct: g.ok, correctChoice: g.correctShown, explanation: expl, src: q.src, points: g.pts, score: s.score, ms: g.ms, next: null, final });
     });
   }
@@ -137,6 +137,12 @@ export function createApi({ cfg, db, content }) {
       const p = body && body.platform;
       if (!['none', 'challenges', 'satr', 'library'].includes(p)) return json(400, null);
       const c = await db.getConfig(); c.platform = p; await db.saveConfig(c);
+      return json(200, withUrl(c));
+    }
+    if (method === 'PUT' && path === '/admin/side') {
+      const sd = body && body.side;
+      if (sd !== 'left' && sd !== 'right') return json(400, null);
+      const c = await db.getConfig(); c.side = sd; await db.saveConfig(c);
       return json(200, withUrl(c));
     }
     if (method === 'PUT' && path === '/admin/public-url') {
@@ -196,7 +202,7 @@ export function createApi({ cfg, db, content }) {
     if (method === 'GET' && path === '/health') return json(200, { ok: true });
     if (method === 'GET' && path === '/config') {
       const c = await db.getConfig();
-      return json(200, { platform: c.platform, closed: C.dayOf(Date.now()) in c.closedDays, publicUrl: cfg.appUrl || c.publicUrl, limitMs: C.LIMIT_MS, counts: countsOf() });
+      return json(200, { platform: c.platform, side: c.side === 'right' ? 'right' : 'left', closed: C.dayOf(Date.now()) in c.closedDays, publicUrl: cfg.appUrl || c.publicUrl, limitMs: C.LIMIT_MS, counts: countsOf() });
     }
     if (method === 'POST' && path === '/sessions') return start(body, ip);
     if (method === 'POST' && (m = path.match(/^\/sessions\/([\w-]+)\/answer$/))) return answer(m[1], body);

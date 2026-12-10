@@ -5,7 +5,7 @@ export function useConfig() {
   const [cfg, setCfg] = useState(null);
   useEffect(() => {
     let alive = true;
-    api("/config").catch(() => ({ platform: "none", publicUrl: "", counts: { l1: 12, l2: 15, l3: 15 }, limitMs: 20000 }))
+    api("/config").catch(() => ({ platform: "none", side: "left", publicUrl: "", counts: { l1: 12, l2: 15, l3: 15 }, limitMs: 20000 }))
       .then(c => { if (alive) { setCfg(c); applyPlatform(c.platform); } });
     return () => { alive = false; };
   }, []);

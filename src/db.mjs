@@ -3,7 +3,7 @@
 import pg from 'pg';
 import { pgOptions } from './config.mjs';
 
-const DEFAULT_CONFIG = { platform: 'none', publicUrl: '', closedDays: {} };
+const DEFAULT_CONFIG = { platform: 'none', side: 'left', publicUrl: '', closedDays: {} };
 const ROUND_COLS = 'id, day, ts, name, department, phone, field, orbit, level, score, correct, total, ms, hidden';
 const toRound = r => ({ ...r, ts: Number(r.ts) });
 

@@ -124,8 +124,8 @@ export default function Screen() {
         </nav>
       </header>
 
-      <div className="layout">
-        <main>
+      <div className={"layout " + (cfg && cfg.side === "right" ? "side-right" : "side-left")} style={{ direction: "ltr" }}>
+        <main dir={lang === "ar" ? "rtl" : "ltr"} style={{ order: cfg && cfg.side === "right" ? 0 : 1 }}>
           {view === "play" && (
             <div>
               {step < 2 && (
@@ -203,7 +203,7 @@ export default function Screen() {
                   <h3 style={{ fontSize: 22, marginTop: 8 }}>{t("nextStep")}</h3>
                   <p className="mut" style={{ margin: "4px 0 0", fontSize: 15 }}>{t("scanAny")}</p>
                   <div className="journey">
-                    {[[t("satr"), fin.satr], [t("library"), fin.library], [t("challenges"), fin.challenge]].filter(([, r]) => r && r.url).map(([p, r]) => (
+                    {[[t("library"), fin.library]].filter(([, r]) => r && r.url).map(([p, r]) => (
                       <div className="rc" key={p}>
                         <div className="h"><b>{p}</b></div>
                         <div className="t" dir="auto">{pick(r.title, r.titleEn)}</div>
@@ -231,7 +231,7 @@ export default function Screen() {
           )}
         </main>
 
-        <aside className="side" aria-label="QR">
+        <aside className="side" aria-label="QR" dir={lang === "ar" ? "rtl" : "ltr"} style={{ order: cfg && cfg.side === "right" ? 1 : 0 }}>
           <section className="qrpanel">
             <div className="eyebrow">{meta ? `ORBIT ${meta.n} · ${meta.en}` : "MADAR · CHALLENGE"}</div>
             <h3>{t("orSign")}</h3>

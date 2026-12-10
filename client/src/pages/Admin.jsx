@@ -200,6 +200,9 @@ export default function Admin() {
           <div className="card"><h2>{t("aPlat")}</h2><p className="lead" style={{ fontSize: 14 }}>{t("aPlatSub")}</p>
             <div className="chips">{Object.entries(t("aPlatNames")).map(([k, txt]) => (
               <button key={k} className="chip" aria-pressed={cfg.platform === k} onClick={async () => { const c = await A("/platform", { method: "PUT", body: { platform: k } }); setCfg(c); applyPlatform(c.platform); }}>{txt}</button>))}</div></div>
+          <div className="card"><h2>{t("aSide")}</h2><p className="lead" style={{ fontSize: 14 }}>{t("aSideSub")}</p>
+            <div className="chips">{Object.entries(t("aSideNames")).map(([k, txt]) => (
+              <button key={k} className="chip" aria-pressed={(cfg.side || "left") === k} onClick={async () => { try { setCfg(await A("/side", { method: "PUT", body: { side: k } })); } catch { /* ignore */ } }}>{txt}</button>))}</div></div>
           <div className="card"><h2>{t("aLast")}</h2><p className="lead" style={{ fontSize: 13 }}>{t("aLastSub")}</p>
             <table><tbody>
               {rounds.length === 0 && <tr><td className="muted">{t("aNoRounds")}</td></tr>}
