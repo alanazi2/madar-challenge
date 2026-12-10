@@ -3,8 +3,8 @@
 import pg from 'pg';
 import { pgOptions } from './config.mjs';
 
-const DEFAULT_CONFIG = { platform: 'none', publicUrl: '', closedDays: {} };
-const ROUND_COLS = 'id, day, ts, name, phone, field, orbit, level, score, correct, total, ms, hidden';
+const DEFAULT_CONFIG = { platform: 'none', side: 'left', publicUrl: '', closedDays: {} };
+const ROUND_COLS = 'id, day, ts, name, department, phone, field, orbit, level, score, correct, total, ms, hidden';
 const toRound = r => ({ ...r, ts: Number(r.ts) });
 
 export function createDb(cfg) {
@@ -48,8 +48,8 @@ export function createDb(cfg) {
 
     /* ---- الجولات ---- */
     async insertRound(r, q = pool) {
-      await q.query('INSERT INTO rounds (id, day, ts, name, phone, field, orbit, level, score, correct, total, ms, hidden, answers) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)',
-        [r.id, r.day, r.ts, r.name, r.phone, r.field, r.orbit, r.level, r.score, r.correct, r.total, r.ms, !!r.hidden, JSON.stringify(r.answers || [])]);
+      await q.query('INSERT INTO rounds (id, day, ts, name, department, phone, field, orbit, level, score, correct, total, ms, hidden, answers) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb)',
+        [r.id, r.day, r.ts, r.name, r.department, r.phone, r.field, r.orbit, r.level, r.score, r.correct, r.total, r.ms, !!r.hidden, JSON.stringify(r.answers || [])]);
     },
     /* جولات ليوم معيّن (أو كل الأيام عندما day == null). visibleOnly يستثني المخفية. */
     async rounds({ day = null, visibleOnly = true, answers = false } = {}, q = pool) {

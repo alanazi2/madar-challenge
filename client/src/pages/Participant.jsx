@@ -6,14 +6,13 @@ import { useConfig, useCountdown, fmtTime, stripQ } from "../hooks.js";
 import LangToggle from "../LangToggle.jsx";
 
 export default function Participant() {
-  const { t, lang, orbitName, orbitQuestion, fieldName, fieldShort, levelName } = useI18n();
+  const { t, lang, orbitName, orbitQuestion } = useI18n();
   const cfg = useConfig();
   const [sp] = useSearchParams();
   const [view, setView] = useState("start");
   const [orbit, setOrbit] = useState(ORBIT_KEYS.includes(sp.get("orbit")) ? sp.get("orbit") : "mix");
-  const [field, setField] = useState(null);
-  const [level, setLevel] = useState(null);
   const [name, setName] = useState(() => store("madar_name") || "");
+  const [dept, setDept] = useState(() => store("madar_dept") || "");
   const [phone, setPhone] = useState(() => store("madar_phone") || "");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,25 +22,23 @@ export default function Participant() {
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
   const [fin, setFin] = useState(null);
-  const [board, setBoard] = useState({ field: "", rows: null });
+  const [board, setBoard] = useState({ rows: null });
   const nextRef = useRef(null);
   const errRef = useRef(null);
   useEffect(() => { if (err) errRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [err]);
 
-  const counts = cfg ? [cfg.counts.l1, cfg.counts.l2, cfg.counts.l3] : [12, 15, 15];
-
   async function start() {
     setErr("");
     const nm = name.trim().replace(/\s+/g, " ");
+    const dp = dept.trim().replace(/\s+/g, " ");
     const ph = normPhone(phone);
     if (nm.length < 2) return setErr(t("errName"));
+    if (dp.length < 2) return setErr(t("errDept"));
     if (!ph) return setErr(t("errPhone"));
-    if (!field) return setErr(t("errField"));
-    if (!level) return setErr(t("errLevel"));
-    store("madar_name", nm); store("madar_phone", ph);
+    store("madar_name", nm); store("madar_dept", dp); store("madar_phone", ph);
     setBusy(true);
     try {
-      const r = await api("/sessions", { method: "POST", body: { name: nm, phone: ph, field, level, orbit, lang } });
+      const r = await api("/sessions", { method: "POST", body: { name: nm, department: dp, phone: ph, orbit, lang } });
       setSid(r.sessionId); setScore(0); setFb(null); setPicked(null); setQ(r.question); setView("quiz");
       window.scrollTo(0, 0);
     } catch (e) { setErr(e.status === 423 ? t("errClosed") : e.status === 429 ? t("errBusy") : t("errStart")); }
@@ -65,12 +62,12 @@ export default function Participant() {
     setQ(fb.next); setFb(null); setPicked(null);
   }
 
-  async function showBoard(f = "") {
-    setView("board"); setBoard({ field: f, rows: null });
+  async function showBoard() {
+    setView("board"); setBoard({ rows: null });
     try {
-      const rows = await api(`/leaderboard?limit=15${f ? `&field=${f}` : ""}${orbit !== "mix" ? `&orbit=${orbit}` : ""}`);
-      setBoard({ field: f, rows });
-    } catch { setBoard({ field: f, rows: false }); }
+      const rows = await api(`/leaderboard?limit=15${orbit !== "mix" ? `&orbit=${orbit}` : ""}`);
+      setBoard({ rows });
+    } catch { setBoard({ rows: false }); }
   }
 
   const chk = view === "quiz" ? null : <LangToggle />;
@@ -93,21 +90,11 @@ export default function Participant() {
           <div className="card">
             <label className="l" htmlFor="name" style={{ marginTop: 0 }}>{t("name")}</label>
             <input className="t" id="name" maxLength={24} autoComplete="nickname" placeholder={t("namePh")} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && start()} />
+            <label className="l" htmlFor="dept">{t("dept")}</label>
+            <input className="t" id="dept" maxLength={40} autoComplete="organization-title" placeholder={t("deptPh")} value={dept} onChange={e => setDept(e.target.value)} onKeyDown={e => e.key === "Enter" && start()} />
             <label className="l" htmlFor="phone">{t("phone")}</label>
             <input className="t phone-in" id="phone" type="tel" inputMode="tel" dir="ltr" maxLength={20} autoComplete="tel" placeholder={t("phonePh")} value={phone} onChange={e => setPhone(e.target.value)} onKeyDown={e => e.key === "Enter" && start()} />
             <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>{t("privacy")}</p>
-            <label className="l" id="lf">{t("field")}</label>
-            <div className="pick two" role="group" aria-labelledby="lf">
-              {["ai", "cyber"].map(k => (
-                <button key={k} type="button" className="opt-card" aria-pressed={field === k} onClick={() => setField(k)}><b>{fieldName(k)}</b></button>
-              ))}
-            </div>
-            <label className="l" id="ll">{t("level")}</label>
-            <div className="pick three" role="group" aria-labelledby="ll">
-              {[1, 2, 3].map(l => (
-                <button key={l} type="button" className="opt-card" aria-pressed={level === l} onClick={() => setLevel(l)}><b>{levelName(l)}</b><span>{t("nQ", { n: counts[l - 1] })}</span></button>
-              ))}
-            </div>
             <label className="l" id="lo">{t("orbit")}</label>
             <div className="chips" role="group" aria-labelledby="lo">
               {["mix", ...ORBIT_KEYS].map(k => (
@@ -116,7 +103,7 @@ export default function Participant() {
             </div>
             <div className="err alertbox" role="alert" ref={errRef}>{err}</div>
             <button className="btn block" style={{ marginTop: 12 }} disabled={busy} onClick={start}>{t("start")}</button>
-            <div className="row" style={{ marginTop: 10 }}><button className="btn ghost" onClick={() => showBoard("")}>{t("seeBoard")}</button></div>
+            <div className="row" style={{ marginTop: 10 }}><button className="btn ghost" onClick={showBoard}>{t("seeBoard")}</button></div>
           </div>
         </section>
       )}
@@ -154,22 +141,17 @@ export default function Participant() {
         </section>
       )}
 
-      {view === "result" && fin && <Result f={fin} onAgain={() => { setFin(null); setView("start"); }} onBoard={() => showBoard("")} />}
+      {view === "result" && fin && <Result f={fin} onAgain={() => { setFin(null); setView("start"); }} onBoard={showBoard} />}
 
       {view === "board" && (
         <section>
           <h1>{t("boardTitle")}</h1>
           <p className="lead">{t("boardSub")}</p>
-          <div className="chips" style={{ marginBottom: 14 }}>
-            {[["", t("all")], ["ai", fieldShort("ai")], ["cyber", fieldShort("cyber")]].map(([k, txt]) => (
-              <button key={k} className="chip" aria-pressed={board.field === k} onClick={() => showBoard(k)}>{txt}</button>
-            ))}
-          </div>
           <ol className="lb">
             {board.rows === false && <li style={{ gridTemplateColumns: "1fr", color: "var(--bad)" }}>{t("boardErr")}</li>}
             {board.rows && board.rows.length === 0 && <li style={{ gridTemplateColumns: "1fr", textAlign: "center", color: "var(--muted)" }}>{t("beFirst")}</li>}
             {board.rows && board.rows.map(r => (
-              <li key={r.rank}><span className="rk num">{r.rank}</span><span className="nm">{r.name}<small>{fieldShort(r.field)} · {levelName(r.level)}</small></span><span className="sc num">{r.score}</span></li>
+              <li key={r.rank}><span className="rk num">{r.rank}</span><span className="nm">{r.name}<small>{orbitName(r.orbit)}</small></span><span className="sc num">{r.score}</span></li>
             ))}
           </ol>
           <div className="row"><button className="btn" onClick={() => setView(fin ? "result" : "start")}>{t("back")}</button></div>
@@ -184,7 +166,7 @@ function Result({ f, onAgain, onBoard }) {
   const pct = f.total ? f.correct / f.total : 0;
   const [off, setOff] = useState(326.7);
   useEffect(() => { const id = requestAnimationFrame(() => setOff(326.7 * (1 - pct))); return () => cancelAnimationFrame(id); }, [pct]);
-  const rows = [[t("satr"), f.satr], [t("library"), f.library], [t("challenges"), f.challenge]].filter(([, r]) => r && r.url);
+  const rows = [[t("library"), f.library]].filter(([, r]) => r && r.url);
   return (
     <section>
       <div className="card" style={{ textAlign: "center" }}>

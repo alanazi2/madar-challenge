@@ -34,8 +34,8 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
     return { status: r.status, body: txt && (r.headers.get('content-type') || '').includes('json') ? JSON.parse(txt) : txt };
   };
   const byId = new Map(content.questions.map(q => [q.id, q]));
-  async function play(name, { level = 1, field = 'ai', orbit = 'idn', phone = '0501234567', wrongEvery = 0 } = {}) {
-    let r = await call('/api/sessions', { method: 'POST', body: { name, phone, field, level, orbit } });
+  async function play(name, { orbit = 'idn', phone = '0501234567', department = 'الأمن السيبراني', wrongEvery = 0 } = {}) {
+    let r = await call('/api/sessions', { method: 'POST', body: { name, department, phone, orbit } });
     assert.equal(r.status, 200);
     const sid = r.body.sessionId; let q = r.body.question, n = 0;
     for (;;) {
@@ -53,14 +53,15 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
   await t.test('الصحة', async () => {
     assert.equal((await call('/livez')).status, 200);
     assert.equal((await call('/readyz')).status, 200);
-    assert.deepEqual((await call('/api/config')).body.counts, { l1: 12, l2: 15, l3: 15 });
+    assert.deepEqual((await call('/api/config')).body.counts, { round: 20 });
     assert.equal((await call('/screen')).status, 200);        // مسار الواجهة يرجع index.html
     assert.equal((await call('/nope.js')).status, 404);
   });
 
-  await t.test('جولة كاملة: 12 سؤالًا، حفظ، ترتيب، والجوال لا يظهر علنًا', async () => {
+  await t.test('جولة كاملة: 20 سؤالًا، حفظ، ترتيب، والجوال لا يظهر علنًا', async () => {
     const f = await play('سارة اختبار');
-    assert.equal(f.final.total, 12); assert.equal(f.final.correct, 12); assert.equal(f.final.rank, 1);
+    assert.ok(f.final.library && !('satr' in f.final) && !('challenge' in f.final), 'مكتبة طويق فقط في الخطوات التالية');
+    assert.equal(f.final.total, 20); assert.equal(f.final.correct, 20); assert.equal(f.final.rank, 1);
     const lb = await call('/api/leaderboard?limit=5');
     assert.equal(lb.body[0].name, 'سارة اختبار');
     assert.ok(!JSON.stringify(lb.body).includes('050'));
@@ -69,12 +70,13 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
   });
 
   await t.test('الحماية: الفهرس الخاطئ، الإعادة، جلسة مجهولة، مدخلات غير صالحة', async () => {
-    const s = (await call('/api/sessions', { method: 'POST', body: { name: 'حارس', phone: '0501234567', field: 'ai', level: 1, orbit: 'pos' } })).body;
+    const s = (await call('/api/sessions', { method: 'POST', body: { name: 'حارس', department: 'الذكاء الاصطناعي', phone: '0501234567', orbit: 'pos' } })).body;
     assert.equal((await call(`/api/sessions/${s.sessionId}/answer`, { method: 'POST', body: { index: 5, choice: 0 } })).status, 409);
     assert.equal((await call(`/api/sessions/${s.sessionId}/answer`, { method: 'POST', body: { index: 1, choice: 0 } })).status, 200);
     assert.equal((await call(`/api/sessions/${s.sessionId}/answer`, { method: 'POST', body: { index: 1, choice: 0 } })).status, 409);
     assert.equal((await call('/api/sessions/zzz/answer', { method: 'POST', body: { index: 1, choice: 0 } })).status, 404);
-    for (const bad of [{ name: '', field: 'ai', level: 1 }, { name: 'ok name', phone: '0501234567', field: 'zzz', level: 1 }, { name: 'ok name', phone: '0501234567', field: 'ai', level: 9 }, { name: 'ok name', phone: '0501234567', field: 'ai', level: 1, orbit: 'zz' }, { name: 'ok name', phone: '123', field: 'ai', level: 1 }])
+    const ok = { name: 'ok name', department: 'الإدارة', phone: '0501234567', orbit: 'pos' };
+    for (const bad of [{ ...ok, name: '' }, { ...ok, department: '' }, { ...ok, department: undefined }, { ...ok, phone: '123' }, { ...ok, orbit: 'zz' }])
       assert.equal((await call('/api/sessions', { method: 'POST', body: bad })).status, 400);
   });
 
@@ -82,26 +84,32 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
     assert.equal((await call('/api/admin/summary')).status, 401);
     assert.equal((await call('/api/admin/summary', { pin: 'wrong' })).status, 401);
     const sum = (await call('/api/admin/summary', { pin: PIN })).body;
-    assert.equal(sum.rounds, 1); assert.equal(sum.poolSize, 192);
+    assert.equal(sum.rounds, 1); assert.equal(sum.poolSize, 120);
+    assert.ok(sum.byDepartment.some(d => d.key === 'الأمن السيبراني'));
     const rounds = (await call('/api/admin/rounds', { pin: PIN })).body;
-    assert.equal(rounds[0].phone, '0501234567');
+    assert.equal(rounds[0].phone, '0501234567'); assert.equal(rounds[0].department, 'الأمن السيبراني');
     assert.equal((await call(`/api/admin/rounds/${rounds[0].id}/hide`, { method: 'POST', pin: PIN })).status, 200);
     assert.equal((await call('/api/leaderboard')).body.length, 0);
     await call(`/api/admin/rounds/${rounds[0].id}/show`, { method: 'POST', pin: PIN });
     const day = (await call('/api/admin/day', { pin: PIN })).body.day;
     assert.equal((await call(`/api/admin/days/${day}/close`, { method: 'POST', pin: PIN })).body.closed, true);
-    assert.equal((await call('/api/sessions', { method: 'POST', body: { name: 'متأخر', phone: '0501234567', field: 'ai', level: 1 } })).status, 423);
+    assert.equal((await call('/api/sessions', { method: 'POST', body: { name: 'متأخر', department: 'الإدارة', phone: '0501234567' } })).status, 423);
     await call(`/api/admin/days/${day}/reopen`, { method: 'POST', pin: PIN });
     const csv = await call('/api/admin/winners.csv', { pin: PIN });
-    assert.equal(csv.status, 200); assert.ok(csv.body.includes('سارة اختبار'));
+    assert.equal(csv.status, 200); assert.ok(csv.body.includes('سارة اختبار')); assert.ok(csv.body.includes('الأمن السيبراني'));
+    assert.equal((await call('/api/config')).body.side, 'left');
+    assert.equal((await call('/api/admin/side', { method: 'PUT', pin: PIN, body: { side: 'up' } })).status, 400);
+    assert.equal((await call('/api/admin/side', { method: 'PUT', pin: PIN, body: { side: 'right' } })).body.side, 'right');
+    assert.equal((await call('/api/config')).body.side, 'right');
+    await call('/api/admin/side', { method: 'PUT', pin: PIN, body: { side: 'left' } });
     assert.equal((await call('/api/admin/public-url', { method: 'PUT', pin: PIN, body: { url: 'ftp://x' } })).status, 400);
   });
 
   await t.test('الجلسات في القاعدة: تُحذف بعد الإنهاء وتنظَّف القديمة', async () => {
-    await call('/api/sessions', { method: 'POST', body: { name: 'معلّقة', phone: '0501234567', field: 'cyber', level: 2, orbit: 'mix' } });
+    await call('/api/sessions', { method: 'POST', body: { name: 'معلّقة', department: 'الإدارة', phone: '0501234567', orbit: 'mix' } });
     assert.equal((await call('/api/stats')).body.playingNow, 2);   // «حارس» من الاختبار السابق + «معلّقة»
     await db.pool.query('UPDATE sessions SET created = created - 3600000');
-    await call('/api/sessions', { method: 'POST', body: { name: 'جديدة', phone: '0501234567', field: 'cyber', level: 2, orbit: 'mix' } });
+    await call('/api/sessions', { method: 'POST', body: { name: 'جديدة', department: 'الإدارة', phone: '0501234567', orbit: 'mix' } });
     assert.equal((await call('/api/stats')).body.playingNow, 1);
   });
 
@@ -111,7 +119,7 @@ test('API على PostgreSQL', { skip: !URL_ && 'TEST_DATABASE_URL غير مضب�
     await new Promise(r => s2.server.listen(0, '127.0.0.1', r));
     const b2 = `http://127.0.0.1:${s2.server.address().port}`;
     const codes = [];
-    for (let i = 0; i < 4; i++) codes.push((await fetch(b2 + '/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '9.9.9.9' }, body: JSON.stringify({ name: 'حد' + i, phone: '0501234567', field: 'ai', level: 1 }) })).status);
+    for (let i = 0; i < 4; i++) codes.push((await fetch(b2 + '/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '9.9.9.9' }, body: JSON.stringify({ name: 'حد' + i, department: 'الإدارة', phone: '0501234567' }) })).status);
     s2.server.close();
     assert.deepEqual(codes, [200, 200, 429, 429]);
   });

@@ -10,7 +10,7 @@ const Bar = ({ label, pct, extra }) => (
 );
 
 export default function Admin() {
-  const { t, orbitName, fieldShort, levelName, pick, lang } = useI18n();
+  const { t, orbitName, pick, lang } = useI18n();
   useConfig();
   const [pin, setPin] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -81,7 +81,7 @@ export default function Admin() {
   const days = S.days.includes(S.day) || S.day === "all" ? S.days : [S.day, ...S.days];
 
   const copyWinners = async () => {
-    const txt = win.map(d => d.day + (d.open ? " (" + t("aOpen") + ")" : "") + "\n" + d.top.map(w => `${w.rank}. ${w.name} — ${w.score} ${t("points")} — ${w.phone || t("aNoPhone")}`).join("\n")).join("\n\n");
+    const txt = win.map(d => d.day + (d.open ? " (" + t("aOpen") + ")" : "") + "\n" + d.top.map(w => `${w.rank}. ${w.name}${w.department ? " (" + w.department + ")" : ""} — ${w.score} ${t("points")} — ${w.phone || t("aNoPhone")}`).join("\n")).join("\n\n");
     try { await navigator.clipboard.writeText(txt); setCopyLbl(t("aCopied")); } catch { setCopyLbl(t("aCopyFail")); }
     setTimeout(() => setCopyLbl(""), 1800);
   };
@@ -124,14 +124,14 @@ export default function Admin() {
             <p className="lead" style={{ fontSize: 13 }}>{t("aReportSub")} · {t("aPeople", { a: rep.participants, b: rep.rounds })}</p>
             <div style={{ overflowX: "auto" }}>
               <table>
-                <thead><tr><th>#</th><th>{t("aColName")}</th><th>{t("aColPhone")}</th><th>{t("aColField")}</th><th>{t("aColScore")}</th><th>{t("aColCorrect")}</th><th>{t("aColRounds")}</th></tr></thead>
+                <thead><tr><th>#</th><th>{t("aColName")}</th><th>{t("aColDept")}</th><th>{t("aColPhone")}</th><th>{t("aColOrbit")}</th><th>{t("aColScore")}</th><th>{t("aColCorrect")}</th><th>{t("aColRounds")}</th></tr></thead>
                 <tbody>
-                  {rep.rows.length === 0 && <tr><td colSpan="7" className="muted">{t("aNoParticipants")}</td></tr>}
+                  {rep.rows.length === 0 && <tr><td colSpan="8" className="muted">{t("aNoParticipants")}</td></tr>}
                   {rep.rows.map(r => (
                     <tr key={r.rank + r.name} className={r.rank <= 3 ? "top3" : ""}>
-                      <td className="n num">{r.rank}</td><td>{r.name}</td>
+                      <td className="n num">{r.rank}</td><td>{r.name}</td><td>{r.department || <span className="muted">—</span>}</td>
                       <td className="n">{r.phone ? <a className="tel" href={"tel:" + r.phone} style={{ color: "var(--cyan)", direction: "ltr", unicodeBidi: "isolate", textDecoration: "none" }}>{r.phone}</a> : <span className="muted">{t("aNoPhone")}</span>}</td>
-                      <td>{fieldShort(r.field)} · {orbitName(r.orbit)}</td><td className="n num"><b>{r.score}</b></td><td className="n num">{r.correct}/{r.total}</td><td className="n num">{r.roundsPlayed}</td>
+                      <td>{orbitName(r.orbit)}</td><td className="n num"><b>{r.score}</b></td><td className="n num">{r.correct}/{r.total}</td><td className="n num">{r.roundsPlayed}</td>
                     </tr>))}
                 </tbody>
               </table>
@@ -157,7 +157,7 @@ export default function Admin() {
                   {d.top.map(w => (
                     <li key={w.rank}>
                       <span className="rk num">{w.rank}</span>
-                      <span>{w.name}<small>{fieldShort(w.field)} · {orbitName(w.orbit)} · {w.correct}/{w.total}</small></span>
+                      <span>{w.name}<small>{w.department ? w.department + " · " : ""}{orbitName(w.orbit)} · {w.correct}/{w.total}</small></span>
                       <span style={{ textAlign: "end" }}><b className="num">{w.score}</b><br />{w.phone ? <a className="tel" href={"tel:" + w.phone}>{w.phone}</a> : <small>{t("aNoPhone")}</small>}</span>
                     </li>
                   ))}
@@ -170,10 +170,8 @@ export default function Admin() {
         <div className="grid2">
           <div className="card"><h2>{t("aByOrbit")}</h2><div className="bars">
             {S.byOrbit.map(x => <Bar key={x.key} label={t("orbitOf", { n: orbitName(x.key) })} pct={x.rounds / mx(S.byOrbit, y => y.rounds) * 100} extra={`${x.rounds} · ${x.pct}%`} />)}</div></div>
-          <div className="card"><h2>{t("aByField")}</h2><div className="bars">
-            {S.byField.map(x => <Bar key={x.key} label={fieldShort(x.key)} pct={x.rounds / mx(S.byField, y => y.rounds) * 100} extra={`${x.rounds} · ${x.pct}%`} />)}</div>
-            <h2 style={{ marginTop: 18 }}>{t("aByLevel")}</h2><div className="bars">
-              {S.byLevel.map(x => <Bar key={x.key} label={levelName(x.key)} pct={x.rounds / mx(S.byLevel, y => y.rounds) * 100} extra={`${x.rounds} · ${x.pct}%`} />)}</div></div>
+          <div className="card"><h2>{t("aByDept")}</h2><div className="bars">
+            {S.byDepartment.length ? S.byDepartment.map(x => <Bar key={x.key} label={x.key} pct={x.rounds / mx(S.byDepartment, y => y.rounds) * 100} extra={`${x.rounds} · ${x.pct}%`} />) : <span className="muted">{t("aNoData")}</span>}</div></div>
         </div>
         <div className="grid2">
           <div className="card"><h2>{t("aByHour")}</h2><div className="bars">
@@ -181,7 +179,7 @@ export default function Admin() {
           <div className="card"><h2>{t("aHard")}</h2><p className="lead" style={{ fontSize: 13 }}>{t("aHardSub")}</p>
             <table><thead><tr><th>{t("aQ")}</th><th>{t("aOk")}</th></tr></thead><tbody>
               {S.hardest.length ? S.hardest.map(h => (
-                <tr key={h.id}><td dir="auto">{lang === "en" && h.qEn ? h.qEn : h.q}<br /><span className="pill">{orbitName(h.orbit)} · {fieldShort(h.field)}</span></td><td className="n num">{h.pct}% <span className="muted">({h.n})</span></td></tr>
+                <tr key={h.id}><td dir="auto">{lang === "en" && h.qEn ? h.qEn : h.q}<br /><span className="pill">{orbitName(h.orbit)}</span></td><td className="n num">{h.pct}% <span className="muted">({h.n})</span></td></tr>
               )) : <tr><td colSpan="2" className="muted">{t("aNotEnough")}</td></tr>}</tbody></table></div>
         </div>
 
@@ -202,12 +200,15 @@ export default function Admin() {
           <div className="card"><h2>{t("aPlat")}</h2><p className="lead" style={{ fontSize: 14 }}>{t("aPlatSub")}</p>
             <div className="chips">{Object.entries(t("aPlatNames")).map(([k, txt]) => (
               <button key={k} className="chip" aria-pressed={cfg.platform === k} onClick={async () => { const c = await A("/platform", { method: "PUT", body: { platform: k } }); setCfg(c); applyPlatform(c.platform); }}>{txt}</button>))}</div></div>
+          <div className="card"><h2>{t("aSide")}</h2><p className="lead" style={{ fontSize: 14 }}>{t("aSideSub")}</p>
+            <div className="chips">{Object.entries(t("aSideNames")).map(([k, txt]) => (
+              <button key={k} className="chip" aria-pressed={(cfg.side || "left") === k} onClick={async () => { try { setCfg(await A("/side", { method: "PUT", body: { side: k } })); } catch { /* ignore */ } }}>{txt}</button>))}</div></div>
           <div className="card"><h2>{t("aLast")}</h2><p className="lead" style={{ fontSize: 13 }}>{t("aLastSub")}</p>
             <table><tbody>
               {rounds.length === 0 && <tr><td className="muted">{t("aNoRounds")}</td></tr>}
               {rounds.slice(0, 30).map(r => (
                 <tr key={r.id} style={{ opacity: r.hidden ? .45 : 1 }}>
-                  <td>{r.name}{r.phone && <><br /><bdi dir="ltr" className="muted" style={{ fontSize: 12 }}>{r.phone}</bdi></>}<br /><span className="pill">{r.orbit ? orbitName(r.orbit) : ""} · {fieldShort(r.field)}</span></td>
+                  <td>{r.name}{r.phone && <><br /><bdi dir="ltr" className="muted" style={{ fontSize: 12 }}>{r.phone}</bdi></>}<br /><span className="pill">{[r.department, r.orbit ? orbitName(r.orbit) : ""].filter(Boolean).join(" · ")}</span></td>
                   <td className="n num">{r.score}</td>
                   <td><button className="btn ghost small" onClick={async () => { await A(`/rounds/${r.id}/${r.hidden ? "show" : "hide"}`, { method: "POST" }); load(day); }}>{r.hidden ? t("aShow") : t("aHide")}</button></td>
                 </tr>))}</tbody></table></div>
