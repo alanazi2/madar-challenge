@@ -5,9 +5,8 @@ export const LIMIT_MS = 20000;      // مهلة السؤال
 export const GRACE_MS = 3000;       // سماح لتأخر الشبكة
 export const BASE_POINTS = 100, MAX_BONUS = 50;
 export const ORBITS = ['pos', 'idn', 'jdg', 'trt'];
-export const FIELDS = ['ai', 'cyber'];
-export const countFor = level => (level === 1 ? 12 : 15);
-const MIX = { 1: [7, 4, 1], 2: [3, 7, 5], 3: [2, 5, 8] };   // توزيع الصعوبة [lv1, lv2, lv3]
+export const ROUND_QUESTIONS = 20;                    // أسئلة الجولة (كلها بمستوى متقدم)
+export const PER_ORBIT_IN_MIX = ROUND_QUESTIONS / ORBITS.length;   // عند اختيار «كل المدارات»
 
 export const newId = () => randomBytes(12).toString('hex');
 
@@ -25,6 +24,14 @@ export function cleanName(n) {
   let s = n.replace(/\p{Cc}/gu, '').replace(/[<>]/g, '');
   s = s.split(' ').filter(Boolean).join(' ');
   return s.length < 2 || s.length > 24 ? null : s;
+}
+
+/* الإدارة: نص حر من 2 إلى 40 حرفًا بدون رموز خطرة */
+export function cleanDept(n) {
+  if (typeof n !== 'string') return null;
+  let s = n.replace(/\p{Cc}/gu, '').replace(/[<>]/g, '');
+  s = s.split(' ').filter(Boolean).join(' ');
+  return s.length < 2 || s.length > 40 ? null : s;
 }
 
 /* يوحّد صيغة الجوال: أرقام عربية وهندية، 05xxxxxxxx و5xxxxxxxx و+9665xxxxxxxx و009665xxxxxxxx → 05xxxxxxxx.
@@ -54,20 +61,26 @@ function shuffle(arr, rnd) {
   return a;
 }
 
-/* سحب عشوائي لكل متسابق من (المجال × المدار) بحسب توزيع الصعوبة، ثم ترتيب من الأسهل للأصعب مع خلط داخل كل درجة،
-   وخلط خيارات كل سؤال. المدار "mix" يسحب من المدارات الأربعة معًا. يرجع [{ q, perm }]. */
-export function draw(questions, field, orbit, level, rnd = randomInt) {
-  const pool = questions.filter(q => q.field === field && (orbit === 'mix' || q.orbit === orbit));
-  const want = MIX[level];
-  const picked = [], leftovers = [];
+/* من مجموعة أسئلة مدار واحد نسحب n سؤالًا بتوزيع صعوبة 30% / 35% / 35% (متقدم، متقدم جدًا، خبير) مع تعويض النقص. */
+function pickFromOrbit(pool, n, rnd) {
+  const w1 = Math.round(n * 0.3), w2 = Math.round(n * 0.35), want = [w1, w2, n - w1 - w2];
+  const picked = [], left = [];
   for (let lv = 1; lv <= 3; lv++) {
     const bucket = shuffle(pool.filter(q => q.lv === lv), rnd);
     const take = Math.min(want[lv - 1], bucket.length);
-    picked.push(...bucket.slice(0, take));
-    leftovers.push(...bucket.slice(take));
+    picked.push(...bucket.slice(0, take)); left.push(...bucket.slice(take));
   }
-  const need = countFor(level) - picked.length;       // تعويض النقص لو المجموعة أصغر
-  if (need > 0) picked.push(...shuffle(leftovers, rnd).slice(0, need));
+  const need = n - picked.length;
+  if (need > 0) picked.push(...shuffle(left, rnd).slice(0, need));
+  return picked;
+}
+
+/* سحب عشوائي حقيقي لكل متسابق: مدار واحد → 20 سؤالًا منه، و«mix» → 5 من كل مدار. الترتيب من الأسهل للأصعب مع خلط داخل كل درجة،
+   وخلط خيارات كل سؤال. يرجع [{ q, perm }]. */
+export function draw(questions, orbit, rnd = randomInt) {
+  const picked = orbit === 'mix'
+    ? ORBITS.flatMap(o => pickFromOrbit(questions.filter(q => q.orbit === o), PER_ORBIT_IN_MIX, rnd))
+    : pickFromOrbit(questions.filter(q => q.orbit === orbit), ROUND_QUESTIONS, rnd);
   const out = [];
   for (let lv = 1; lv <= 3; lv++) out.push(...shuffle(picked.filter(q => q.lv === lv), rnd));
   return out.map(q => ({ q, perm: shuffle([0, 1, 2, 3], rnd) }));
