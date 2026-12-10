@@ -20,22 +20,31 @@ test('cleanPhone: صيغ الجوال السعودي والدولي', () => {
   for (const bad of [null, '', '123', 'abc', '0401234567', 7]) assert.equal(C.cleanPhone(bad), null, String(bad));
 });
 
-test('draw: 12/15/15 سؤالًا بدون تكرار، من المجال والمدار المطلوبين، وبدرجات صعوبة تصاعدية', () => {
-  for (const [lv, n] of [[1, 12], [2, 15], [3, 15]]) {
-    for (const orbit of ['idn', 'mix']) {
-      const d = C.draw(questions, 'ai', orbit, lv);
-      assert.equal(d.length, n);
-      assert.equal(new Set(d.map(x => x.q.id)).size, n);
-      assert.ok(d.every(x => x.q.field === 'ai' && (orbit === 'mix' || x.q.orbit === orbit)));
-      assert.deepEqual(d.map(x => x.q.lv), d.map(x => x.q.lv).slice().sort((a, b) => a - b));
-      assert.ok(d.every(x => [...x.perm].sort().join() === '0,1,2,3'));
-    }
+test('cleanDept: من 2 إلى 40 حرفًا بلا رموز خطرة', () => {
+  assert.equal(C.cleanDept('  الأمن   السيبراني '), 'الأمن السيبراني');
+  assert.equal(C.cleanDept('x'), null);
+  assert.equal(C.cleanDept('a'.repeat(41)), null);
+  assert.equal(C.cleanDept(null), null);
+});
+
+test('draw: 20 سؤالًا من مدار واحد، و5 من كل مدار في المزيج، بلا تكرار وبصعوبة تصاعدية', () => {
+  for (const orbit of ['pos', 'idn', 'jdg', 'trt']) {
+    const d = C.draw(questions, orbit);
+    assert.equal(d.length, 20);
+    assert.equal(new Set(d.map(x => x.q.id)).size, 20);
+    assert.ok(d.every(x => x.q.orbit === orbit));
+    assert.deepEqual(d.map(x => x.q.lv), d.map(x => x.q.lv).slice().sort((a, b) => a - b));
+    assert.ok(d.every(x => [...x.perm].sort().join() === '0,1,2,3'));
   }
+  const m = C.draw(questions, 'mix');
+  assert.equal(m.length, 20);
+  assert.equal(new Set(m.map(x => x.q.id)).size, 20);
+  for (const o of ['pos', 'idn', 'jdg', 'trt']) assert.equal(m.filter(x => x.q.orbit === o).length, 5, o);
 });
 
 test('grade: 100 نقطة + مكافأة سرعة، والمهلة والاختيار غير الصالح بلا نقاط', () => {
   const byId = new Map(questions.map(q => [q.id, q]));
-  const mk = () => { const d = C.draw(questions, 'cyber', 'trt', 1); return { items: d.map(x => ({ id: x.q.id, perm: x.perm })), index: 0, sentAt: 1000, score: 0, correct: 0, totalMs: 0, log: [] }; };
+  const mk = () => { const d = C.draw(questions, 'trt'); return { items: d.map(x => ({ id: x.q.id, perm: x.perm })), index: 0, sentAt: 1000, score: 0, correct: 0, totalMs: 0, log: [] }; };
   const right = s => s.items[s.index].perm.indexOf(byId.get(s.items[s.index].id).a);
   let s = mk(); let g = C.grade(s, right(s), byId, 1000);            // فوري: 150
   assert.equal(g.ok, true); assert.equal(g.pts, 150);
@@ -70,4 +79,8 @@ test('csvSafe: يمنع حقن الصيغ', () => {
   assert.equal(C.csvE('a"b'), '"a""b"');
 });
 
-test('بنك الأسئلة: 192 سؤالًا صالحًا', () => { assert.equal(questions.length, 192); });
+test('بنك الأسئلة: 120 سؤالًا، 30 لكل مدار و10 لكل مستوى', () => {
+  assert.equal(questions.length, 120);
+  for (const o of ['pos', 'idn', 'jdg', 'trt'])
+    for (const lv of [1, 2, 3]) assert.equal(questions.filter(q => q.orbit === o && q.lv === lv).length, 10, o + lv);
+});
